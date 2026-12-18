@@ -9,15 +9,18 @@ mvn -B verify
 java -jar target/his-service.jar
 ```
 
-无需先启动 MySQL 或 Redis。H2 使用 MySQL 兼容模式，重启后恢复为演示科室。另开终端运行 `python3 scripts/smoke.py`，脚本会等服务就绪、查询两次科室并检查禁止访问的路径。若调整了 `SERVER_PORT`，请在两个终端使用相同的值。
+无需先启动 MySQL 或 Redis。H2 使用 MySQL 兼容模式，重启后恢复为虚构的教学样例。另开终端运行 `python3 scripts/smoke.py`，脚本会等服务就绪、查询两次科室并检查禁止访问的路径。若调整了 `SERVER_PORT`，请在两个终端使用相同的值。
 
 | 请求 | 结果 |
 | --- | --- |
 | `GET /actuator/health` | 正常时仅返回 `{"status":"UP"}` |
 | `GET /api/v1/departments` | 按 ID 升序列出启用科室，只包含 `id` 与 `name` |
-| 其他请求 | 默认拒绝。没有默认账号，也没有开放就诊记录 |
+| `POST /api/v1/auth/login` | 按环境中配置的账号密码换取时效令牌 |
+| `GET /api/v1/auth/me` | 验证令牌，返回当前账号和岗位 |
+| `GET /api/v1/patients/{id}` | 窗口、关联医生或患者本人可访问脱敏摘要 |
+| 其他请求 | 按服务端业务规则授权，未匹配路径默认拒绝 |
 
-`org.openhis.common.security` 负责访问策略，`outpatient.department` 展示 Controller、Service、MyBatis Mapper 到数据库的调用链，`drugstore` 有处方状态迁移示例和单元测试。登录、JWT、岗位权限和实际发药事务在后续工单中实现。
+`org.openhis.common.security` 负责访问策略，`outpatient.department` 展示 Controller、Service、MyBatis Mapper 到数据库的调用链，`drugstore` 有处方状态迁移示例和单元测试。默认未设置登录密码。见[安全与缓存验证](../docs/t02-security.md)和[接口契约](../docs/api.md)。
 
 ## 联调 MySQL 和 Redis
 
