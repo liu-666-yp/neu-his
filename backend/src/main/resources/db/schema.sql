@@ -60,6 +60,8 @@ CREATE TABLE registration (
     FOREIGN KEY (settlement_id) REFERENCES settlement_type(id)
 );
 CREATE INDEX ix_slot_day ON registration(schedule_id, visit_date, status);
+-- T09 默认队列按医生与时间分页。后三列覆盖挂号表返回字段，免去逐行回表。
+CREATE INDEX ix_registration_doctor_time ON registration(doctor_id, created_at DESC, id DESC, patient_id, status, fee);
 CREATE TABLE medical_record (
     id BIGINT AUTO_INCREMENT PRIMARY KEY, registration_id BIGINT NOT NULL UNIQUE,
     chief_complaint VARCHAR(500) NOT NULL, present_illness VARCHAR(1000),
