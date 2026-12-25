@@ -191,14 +191,17 @@ it('会话失效后清空当前预约，再次创建会话不发送旧凭据', a
   expect(request.mock.calls.at(-1)?.[0].headers).not.toHaveProperty('Authorization')
 })
 
-it('号源失效自动查询状态，返回列表且已约满号源不可点', async () => {
+it('号源失效自动查询状态，整科满号时隐藏班次并允许刷新或改选', async () => {
   await toReview()
   reject(409)
   reply({ ...choosing, revision: 6, slots: [{ ...slot, remaining: 0 }] })
   await click('确认模拟挂号')
   expect(request.mock.calls.at(-1)?.[0]).toMatchObject({ url: '/api/v1/triage/state', method: 'get' })
   expect(root.textContent).toContain('号源已更新')
-  expect(button('选择').disabled).toBe(true)
+  expect(root.textContent).toContain('本科室近期暂无可用号源')
+  expect(root.querySelector('.doctor')).toBeNull()
+  expect(button('刷新号源').disabled).toBe(false)
+  expect(button('重新选科').disabled).toBe(false)
   expect(root.querySelector('.confirm')).toBeNull()
 })
 
