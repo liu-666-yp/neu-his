@@ -14,6 +14,7 @@ const text = ref('')
 const page = ref(0)
 const warning = ref('')
 const retry = ref(false)
+const retryText = ref('')
 const sending = ref(false)
 const liveQuestion = ref('')
 const input = ref<globalThis.HTMLTextAreaElement>()
@@ -84,6 +85,7 @@ watch(() => props.state, async (current, previous) => {
   attempt = undefined
   sending.value = false
   retry.value = false
+  retryText.value = ''
   text.value = warning.value = ''
   page.value = 0
   if (previous) {
@@ -100,6 +102,8 @@ watch(() => props.locked || props.thinking, async (now, before) => {
   if (finished && finished.revision === props.state.revision) {
     // 请求没有推进 revision：保留回答，允许用原 revision 重试，不自动重复发送。
     if (!text.value) text.value = finished.text
+    // 重试必须重发上一次失败的快捷回复/回答，不能误用输入框中后来写下的草稿。
+    retryText.value = finished.text
     retry.value = true
   }
   await restoreFocus()
@@ -110,6 +114,11 @@ onMounted(() => announce(props.state.question))
 function handleInput() {
   warning.value = ''
   retry.value = false
+  retryText.value = ''
+}
+
+function retrySend() {
+  if (retryText.value) submit(retryText.value)
 }
 
 function submit(value: string) {
@@ -129,6 +138,7 @@ function submit(value: string) {
   }
   warning.value = ''
   retry.value = false
+  retryText.value = ''
   sending.value = true
   attempt = { revision: props.state.revision, text: answer }
   emit('send', answer)
@@ -198,7 +208,7 @@ function handleKey(event: globalThis.KeyboardEvent) {
     <p v-if="warning" class="error" role="alert">{{ warning }}</p>
     <div v-if="retry" class="retry-hint">
       <span>发送未完成，回答已保留。</span>
-      <button type="button" class="link" :disabled="busy" @click="submit(text)">重试发送</button>
+      <button type="button" class="link" :disabled="busy" @click="retrySend">重试发送</button>
     </div>
     <div v-if="stage >= 0" class="shortcuts">
       <div class="row">

@@ -269,6 +269,33 @@ it('断网时不推进摘要、保留回答，并通过原 revision 重试成功
   expect(host.querySelector('[role="alert"].error')).toBeNull()
 })
 
+it('输入框已有未发送草稿时，重试仍发送上一次失败的快捷回复', async () => {
+  reply(fresh)
+  const host = await openApp()
+  const area = host.querySelector('textarea') as HTMLTextAreaElement
+  area.value = '皮疹'
+  area.dispatchEvent(new Event('input'))
+  await settle()
+
+  request.mockRejectedValueOnce(new Error('offline'))
+  findButton(host, '咳嗽').click()
+  await settle()
+  expect(request).toHaveBeenCalledTimes(2)
+  expect(area.value).toBe('皮疹')
+  expect(host.querySelector('.retry-hint')).not.toBeNull()
+
+  reply(symptomState)
+  findButton(host, '重试发送').click()
+  await settle()
+  expect(request).toHaveBeenCalledTimes(3)
+  expect(request.mock.calls[2][0]).toMatchObject({
+    url: '/api/v1/triage/messages', method: 'post', data: { revision: 0, text: '咳嗽' },
+  })
+  expect(fieldText(host, 'symptom')).toContain('咳嗽')
+  expect(host.querySelector('.summary-item[data-field="duration"]')?.textContent).toContain('待补')
+  expect(host.querySelector('.retry-hint')).toBeNull()
+})
+
 it('紧急症状中止普通问询与预约入口', async () => {
   reply(fresh, urgent)
   const host = await openApp()
