@@ -155,7 +155,8 @@ it('新会话一次输入“皮疹两天，无其他不适”只发一条消息�
     url: '/api/v1/triage/messages', method: 'post', data: { revision: 0, text: '皮疹两天，无其他不适' },
   })
   expect(host.querySelector('.recommended h2')?.textContent).toBe('皮肤科')
-  expect(host.querySelector('.lead')?.textContent).toBe('皮疹 · 2天 · 伴随情况：没有')
+  expect([...host.querySelectorAll('.summary-card dd')].map(el => el.textContent?.trim()))
+    .toEqual(['皮疹', '2天', '没有'])
 })
 
 it('点击快捷回复后焦点回到输入框，新的服务端追问在礼貌朗读区更新', async () => {
